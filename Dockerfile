@@ -14,6 +14,15 @@ RUN apk add --no-cache \
     curl \
     su-exec
 
+# Workaround: shinsenter/frankenphp:php8.x-alpine currently drops /usr/src/php.tar.xz,
+# which install-php-extensions requires in downstream projects (e.g. imagick, excimer).
+# Remove this step once the upstream shinsenter image restores it.
+RUN if [ ! -f /usr/src/php.tar.xz ]; then \
+        PHP_VER="$(php -r 'echo PHP_VERSION;')" && \
+        mkdir -p /usr/src && \
+        curl -fsSL "https://www.php.net/distributions/php-${PHP_VER}.tar.xz" -o /usr/src/php.tar.xz; \
+    fi
+
 # The default port is above 1024, so the image does not need the file capability for binding
 # privileged ports. Without it, the container runs without NET_BIND_SERVICE.
 RUN apk add --no-cache --virtual .setcap libcap-setcap && \
